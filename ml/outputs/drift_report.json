@@ -1,0 +1,20 @@
+{
+  "mode": "SIMULATED_DATA_DRIFT",
+  "old": {
+    "bac_plein": 0.35,
+    "depot_sauvage": 0.35,
+    "dechets_visibles": 0.3
+  },
+  "new": {
+    "bac_plein": 0.4,
+    "depot_sauvage": 0.35,
+    "dechets_visibles": 0.25
+  },
+  "delta": {
+    "bac_plein": 0.05,
+    "depot_sauvage": 0.0,
+    "dechets_visibles": -0.05
+  },
+  "alert": false,
+  "method": "proportion difference (>0.15) demonstrator, not a validated drift test"
+}

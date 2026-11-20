@@ -1,0 +1,27 @@
+{
+  "data": "ml/datasets/synthetic",
+  "pretrained": false,
+  "epochs": 1,
+  "history": [
+    {
+      "epoch": 1,
+      "val": {
+        "loss": 0.6932,
+        "accuracy": 0.5,
+        "relevant_recall": 0.0,
+        "false_accepts": 0,
+        "false_rejections": 8,
+        "samples": 16
+      }
+    }
+  ],
+  "test": {
+    "loss": 0.6932,
+    "accuracy": 0.5,
+    "relevant_recall": 0.0,
+    "false_accepts": 0,
+    "false_rejections": 8,
+    "samples": 16
+  },
+  "warning": "Évaluation sur images synthétiques non représentative du terrain"
+}

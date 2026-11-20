@@ -1,0 +1,17 @@
+file,gold_label,predicted_label,confidence,correct
+ml/datasets/synthetic/test/irrelevant/irrelevant_0000.png,irrelevant,irrelevant,0.5027,True
+ml/datasets/synthetic/test/irrelevant/irrelevant_0001.png,irrelevant,irrelevant,0.5027,True
+ml/datasets/synthetic/test/irrelevant/irrelevant_0002.png,irrelevant,irrelevant,0.5027,True
+ml/datasets/synthetic/test/irrelevant/irrelevant_0003.png,irrelevant,irrelevant,0.5027,True
+ml/datasets/synthetic/test/irrelevant/irrelevant_0004.png,irrelevant,irrelevant,0.5027,True
+ml/datasets/synthetic/test/irrelevant/irrelevant_0005.png,irrelevant,irrelevant,0.5027,True
+ml/datasets/synthetic/test/irrelevant/irrelevant_0006.png,irrelevant,irrelevant,0.5027,True
+ml/datasets/synthetic/test/irrelevant/irrelevant_0007.png,irrelevant,irrelevant,0.5027,True
+ml/datasets/synthetic/test/relevant/relevant_0000.png,relevant,irrelevant,0.5027,False
+ml/datasets/synthetic/test/relevant/relevant_0001.png,relevant,irrelevant,0.5027,False
+ml/datasets/synthetic/test/relevant/relevant_0002.png,relevant,irrelevant,0.5027,False
+ml/datasets/synthetic/test/relevant/relevant_0003.png,relevant,irrelevant,0.5027,False
+ml/datasets/synthetic/test/relevant/relevant_0004.png,relevant,irrelevant,0.5027,False
+ml/datasets/synthetic/test/relevant/relevant_0005.png,relevant,irrelevant,0.5027,False
+ml/datasets/synthetic/test/relevant/relevant_0006.png,relevant,irrelevant,0.5027,False
+ml/datasets/synthetic/test/relevant/relevant_0007.png,relevant,irrelevant,0.5027,False

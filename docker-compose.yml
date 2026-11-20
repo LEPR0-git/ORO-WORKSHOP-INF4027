@@ -1,0 +1,9 @@
+services:
+  demo-api:
+    image: python:3.11-slim
+    working_dir: /app
+    volumes:
+      - .:/app
+    command: sh -c "pip install --no-cache-dir -r services/demo_api/requirements.txt && uvicorn services.demo_api.app:app --host 0.0.0.0 --port 8000"
+    ports:
+      - '127.0.0.1:8000:8000'

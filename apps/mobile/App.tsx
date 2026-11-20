@@ -1,0 +1,22 @@
+/** ORO mobile MVP. Deliberately no fake on-device AI: model is NOT_CONFIGURED until ONNX integration. */
+import React,{useState} from 'react';
+import {SafeAreaView,View,Text,TextInput,Button,Image,ScrollView,Alert,Platform} from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
+import * as Location from 'expo-location';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+// On physical Android device, replace 127.0.0.1 with your PC's LAN address.
+const API='http://192.168.1.10:8000';
+type Queued={uri:string,lat:number,lon:number,kind:string};
+export default function App(){
+ const [uri,setUri]=useState<string|null>(null);const [lat,setLat]=useState<number|null>(null);
+ const [lon,setLon]=useState<number|null>(null);const [kind,setKind]=useState('bac_plein');
+ const [message,setMessage]=useState('IA embarquée : non configurée (mode prototype)');
+ const capture=async()=>{let p=await ImagePicker.requestCameraPermissionsAsync();if(p.status!=='granted')return Alert.alert('Caméra','Permission refusée');let r=await ImagePicker.launchCameraAsync({quality:.65});if(!r.canceled)setUri(r.assets[0].uri)};
+ const position=async()=>{let p=await Location.requestForegroundPermissionsAsync();if(p.status!=='granted')return Alert.alert('GPS','Permission refusée');let loc=await Location.getCurrentPositionAsync({accuracy:Location.Accuracy.Balanced});setLat(loc.coords.latitude);setLon(loc.coords.longitude)};
+ async function submitOne(item:Queued){let fd=new FormData();fd.append('kind',item.kind);fd.append('lat',String(item.lat));fd.append('lon',String(item.lon));fd.append('file',{uri:item.uri,name:'photo.jpg',type:'image/jpeg'} as any);let response=await fetch(API+'/api/v1/reports/photo',{method:'POST',body:fd});if(!response.ok)throw Error(await response.text());return response.json()}
+ const saveQueue=async(item:Queued)=>{let old:Queued[]=JSON.parse(await AsyncStorage.getItem('oro-queue')||'[]');old.push(item);await AsyncStorage.setItem('oro-queue',JSON.stringify(old))};
+ const submit=async()=>{if(!uri||lat===null||lon===null)return Alert.alert('Champs manquants','Photo et GPS requis');let item={uri,lat,lon,kind};try{let r=await submitOne(item);setMessage('Signalement envoyé : '+r.id)}catch(err){await saveQueue(item);setMessage('Connexion absente : signalement en file locale, à synchroniser')}};
+ const sync=async()=>{let old:Queued[]=JSON.parse(await AsyncStorage.getItem('oro-queue')||'[]'),pending:Queued[]=[];let success=0;for(let item of old){try{await submitOne(item);success++}catch(e){pending.push(item)}}await AsyncStorage.setItem('oro-queue',JSON.stringify(pending));setMessage(`${success} envoyés ; ${pending.length} toujours en attente`)};
+ const updateModel=async()=>{try{let manifest=await(await fetch(API+'/api/v1/models/mobile/latest')).json();if(manifest.mode==='UNTRAINED')setMessage('Aucun modèle ONNX publié sur le serveur. Mise à jour indisponible.');else setMessage('Version annoncée : '+manifest.version+'. Téléchargement ONNX à implémenter dans une compilation native.')}catch(e){setMessage('Vérification impossible hors connexion')}};
+ return <SafeAreaView style={{flex:1,backgroundColor:'#f3f7fa'}}><ScrollView contentContainerStyle={{padding:20,gap:12}}><Text style={{fontSize:30,fontWeight:'700',color:'#15304c'}}>ORO</Text><Text>Prototype de signalement citoyen (Yaoundé)</Text><Text style={{color:'#946400'}}>L'IA embarquée et la synchronisation robuste nécessitent encore une intégration native.</Text><Button title="Prendre une photo" onPress={capture}/>{uri&&<Image source={{uri}} style={{width:'100%',height:230,borderRadius:10}}/>}<Button title="Récupérer ma position GPS" onPress={position}/><Text>Position: {lat??'—'}, {lon??'—'}</Text><Text>Nature : bac_plein, depot_sauvage, dechets_visibles</Text><TextInput style={{borderWidth:1,borderRadius:8,padding:10}} value={kind} onChangeText={setKind}/><Button title="Envoyer le signalement" onPress={submit}/><Button title="Synchroniser les envois en attente" onPress={sync}/><Button title="Mettre à jour le modèle IA" onPress={updateModel}/><Text style={{marginTop:18}}>{message}</Text><Text style={{fontSize:12,color:'#6e7883'}}>Démonstrateur : pas de classification réelle sur le téléphone et pas de téléchargement ONNX tant que le module natif n'est pas intégré. Pour tester sur téléphone, configurer l'adresse API et le réseau.</Text></ScrollView></SafeAreaView>
+}

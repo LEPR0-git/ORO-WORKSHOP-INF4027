@@ -1,0 +1,9 @@
+{
+  "images": 16,
+  "with_gold": 16,
+  "accuracy_where_gold": 0.5,
+  "warnings": [
+    "Ne pas considérer les prédictions comme de nouvelles vérités terrain",
+    "Données synthétiques si input contient synthetic"
+  ]
+}
