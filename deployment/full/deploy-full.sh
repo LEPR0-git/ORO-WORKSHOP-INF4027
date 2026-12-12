@@ -18,8 +18,7 @@ clone() {
   git -C "$dir" checkout --detach "$sha"
 }
 clone https://github.com/Stevesorel/oro-auth-service.git "$WORK/sources/auth" 6952ea695f97703dca0ccbb5994b50be574dbf1f
-clone https://github.com/madariyatigue-source/Micro-service-de-mod-les-de-traitement-de-signalement-photo-localisation.git "$WORK/sources/validation" a2f5545ce4fdd190abfe827fc36b3afcf3f30315
-clone https://github.com/christ-ph/ORO_Predict.git "$WORK/sources/predict" 495b54e0844e8710f1959506e0bb84f5d4cf52e0
+clone https://github.com/madariyatigue-source/Micro-service-de-mod-les-de-traitement-de-signalement-photo-localisation.git "$WORK/sources/validation" 102b47407256f499e3e2d14a113a30c13f737841
 cp "$HERE/compose.yml" "$HERE/token_bridge.py" "$WORK/"
 cd "$WORK"
 if [[ ! -s keys/private.pem ]]; then openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out keys/private.pem; fi
@@ -35,12 +34,11 @@ if [[ ! -s "$MODEL" ]]; then
     fi
   done < <(find "$HOME" -type f -name waste_mobilenetv2_v4.pt -print0 2>/dev/null)
 fi
-export INSTALL_ML=false MODEL_BACKEND=mock VALIDATION_ENABLED=false
-if [[ -f "$MODEL" ]] && printf '%s  %s\n' "$EXPECTED" "$MODEL" | sha256sum -c --status; then
-  export INSTALL_ML=true MODEL_BACKEND=mobilenet VALIDATION_ENABLED=true
-else
-  echo "V4 absent ou invalide: reception seule, workers IA/metier et credits desactives."
+if [[ ! -f "$MODEL" ]] || ! printf '%s  %s\n' "$EXPECTED" "$MODEL" | sha256sum -c --status; then
+  echo "V4 absent ou empreinte invalide: arret avant basculement." >&2
+  exit 1
 fi
+export INSTALL_ML=true MODEL_BACKEND=mobilenet VALIDATION_ENABLED=true
 sudo --preserve-env=INSTALL_ML,MODEL_BACKEND,VALIDATION_ENABLED docker compose -p oro-full up -d --build
 for port in 18001 18002; do
   curl --fail --retry 30 --retry-connrefused --retry-delay 2 "http://127.0.0.1:$port/health" > "$WORK/health-$port.json"
@@ -51,15 +49,10 @@ p=pathlib.Path(sys.argv[1])
 a=json.loads((p/"health-18001.json").read_text())
 v=json.loads((p/"health-18002.json").read_text())
 assert a["mongodb"] and a["jwt_configured"] and v["mongodb"], (a,v)
+assert v["model"]["backend"] == "MobileNetPredictor", v
 print("Auth et Validation: MongoDB disponible et JWT configure.")
 PY
 
-# Prediction: native separate stack; private loopback gateway only.
-cd "$WORK/sources/predict"
-bash scripts/init_env.sh
-sudo docker compose -p oro-predict up -d --build
-curl --fail --retry 30 --retry-connrefused --retry-delay 3 http://127.0.0.1:8082/api/v1/health/live
-echo
 # Register the old test email on the real service, using its existing password.
 # Keep the former test DB intact; do not claim to migrate its reports.
 sudo python3 - <<'PY'
@@ -108,7 +101,7 @@ for route,port in [("/api/v1/auth/login",18001),("/api/v1/health",18002),("/api/
     pos=s.index(old,start)
     end=s.index("}",start)
     if pos>end: raise RuntimeError("Vhost inattendu")
-    target="proxy_pass http://127.0.0.1:"+str(port)+(" /health" if False else "")+";"
+    target="proxy_pass http://127.0.0.1:"+str(port)+";"
     if route=="/api/v1/health": target="proxy_pass http://127.0.0.1:18002/health;"
     s=s[:pos]+target+s[pos+len(old):]
 extra="""
@@ -136,5 +129,4 @@ fi
 echo
 echo "Basculement effectue. Ancien service/SQLite conserve pour retour arriere."
 echo "Validation active: $VALIDATION_ENABLED ; GPS en mode offline."
-echo "Prediction demarree en local; flux metier amont pas encore contractuellement raccorde."
 echo "Rollback Nginx: sudo cp '$BACKUP' '$SITE' && sudo nginx -t && sudo systemctl reload nginx"
