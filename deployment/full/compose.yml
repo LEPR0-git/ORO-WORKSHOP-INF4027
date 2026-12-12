@@ -1,0 +1,91 @@
+services:
+  mongo:
+    image: mongo:7
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    volumes: [mongo_data:/data/db]
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --eval 'try { if (!db.hello().isWritablePrimary) { try { rs.initiate({_id: \"rs0\", members: [{_id: 0, host: \"mongo:27017\"}]}) } catch(e) {}; quit(1) } } catch(e) { quit(1) }'"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+    restart: unless-stopped
+  auth:
+    build: ./sources/auth
+    environment:
+      MONGODB_URI: mongodb://mongo:27017/?replicaSet=rs0
+      MONGODB_DB: oro
+      API_KEY: ${INTERNAL_KEY:?required}
+      AUTH_JWT_PRIVATE_KEY_FILE: /keys/private.pem
+      AUTH_JWT_PUBLIC_KEY_FILE: /keys/public.pem
+      AUTH_JWT_AUTO_GENERATE_DEV: "false"
+      AUTH_JWT_ISSUER: oro-auth
+      AUTH_JWT_AUDIENCE: oro-validation
+      AUTH_JWT_USER_CLAIM: sub
+    volumes:
+      - ./keys/private.pem:/keys/private.pem:ro
+      - ./keys/public.pem:/keys/public.pem:ro
+    ports: ["127.0.0.1:18001:8001"]
+    networks: [data, app]
+    depends_on:
+      mongo:
+        condition: service_healthy
+    restart: unless-stopped
+  validation:
+    build:
+      context: ./sources/validation
+      args:
+        INSTALL_ML: ${INSTALL_ML:-false}
+    environment:
+      MONGODB_URI: mongodb://mongo:27017/?replicaSet=rs0
+      MONGODB_DB: oro
+      API_KEY: ${INTERNAL_KEY:?required}
+      AUTH_JWT_PUBLIC_KEY_FILE: /keys/public.pem
+      AUTH_JWT_ISSUER: oro-auth
+      AUTH_JWT_AUDIENCE: oro-validation
+      AUTH_JWT_USER_CLAIM: sub
+      MODEL_BACKEND: ${MODEL_BACKEND:-mock}
+      MODEL_PATH: /srv/models/waste_mobilenetv2_v4.pt
+      STORAGE_BACKEND: local
+      LOCAL_UPLOAD_DIR: /srv/uploads
+      PUBLIC_BASE_URL: https://master-1.southafricanorth.cloudapp.azure.com
+      MAPS_OFFLINE: "true"
+      VALIDATE_ON_UPLOAD: ${VALIDATION_ENABLED:-false}
+      LISTENER_ENABLED: ${VALIDATION_ENABLED:-false}
+      DEV2_LISTENER_ENABLED: ${VALIDATION_ENABLED:-false}
+      OUTBOX_ENABLED: ${VALIDATION_ENABLED:-false}
+      GREEN_TOKENS_URL_TEMPLATE: "http://tokens:8090/api/v1/signalements/{signalement_id}/statut"
+      GREEN_TOKENS_SERVICE_TOKEN: ${INTERNAL_KEY:?required}
+    volumes:
+      - ./keys/public.pem:/keys/public.pem:ro
+      - uploads:/srv/uploads
+    ports: ["127.0.0.1:18002:8000"]
+    networks: [data, app]
+    depends_on:
+      mongo:
+        condition: service_healthy
+      tokens:
+        condition: service_started
+    restart: unless-stopped
+  tokens:
+    build: ./sources/auth
+    command: ["uvicorn", "token_bridge:app", "--host", "0.0.0.0", "--port", "8090"]
+    volumes:
+      - ./token_bridge.py:/srv/token_bridge.py:ro
+    environment:
+      MONGODB_URI: mongodb://mongo:27017/?replicaSet=rs0
+      INTERNAL_KEY: ${INTERNAL_KEY:?required}
+    networks: [data, app]
+    depends_on:
+      mongo:
+        condition: service_healthy
+      auth:
+        condition: service_started
+    restart: unless-stopped
+networks:
+  data:
+    internal: true
+  app:
+volumes:
+  mongo_data:
+  uploads:
