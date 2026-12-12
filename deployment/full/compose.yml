@@ -35,7 +35,7 @@ services:
     build:
       context: ./sources/validation
       args:
-        INSTALL_ML: ${INSTALL_ML:-false}
+        INSTALL_ML: ${INSTALL_ML:-true}
     environment:
       MONGODB_URI: mongodb://mongo:27017/?replicaSet=rs0
       MONGODB_DB: oro
@@ -44,16 +44,16 @@ services:
       AUTH_JWT_ISSUER: oro-auth
       AUTH_JWT_AUDIENCE: oro-validation
       AUTH_JWT_USER_CLAIM: sub
-      MODEL_BACKEND: ${MODEL_BACKEND:-mock}
+      MODEL_BACKEND: ${MODEL_BACKEND:-mobilenet}
       MODEL_PATH: /srv/models/waste_mobilenetv2_v4.pt
       STORAGE_BACKEND: local
       LOCAL_UPLOAD_DIR: /srv/uploads
       PUBLIC_BASE_URL: https://master-1.southafricanorth.cloudapp.azure.com
       MAPS_OFFLINE: "true"
-      VALIDATE_ON_UPLOAD: ${VALIDATION_ENABLED:-false}
-      LISTENER_ENABLED: ${VALIDATION_ENABLED:-false}
-      DEV2_LISTENER_ENABLED: ${VALIDATION_ENABLED:-false}
-      OUTBOX_ENABLED: ${VALIDATION_ENABLED:-false}
+      VALIDATE_ON_UPLOAD: ${VALIDATION_ENABLED:-true}
+      LISTENER_ENABLED: ${VALIDATION_ENABLED:-true}
+      DEV2_LISTENER_ENABLED: ${VALIDATION_ENABLED:-true}
+      OUTBOX_ENABLED: ${VALIDATION_ENABLED:-true}
       GREEN_TOKENS_URL_TEMPLATE: "http://tokens:8090/api/v1/signalements/{signalement_id}/statut"
       GREEN_TOKENS_SERVICE_TOKEN: ${INTERNAL_KEY:?required}
     volumes:
