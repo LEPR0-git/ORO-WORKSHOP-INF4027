@@ -32,7 +32,7 @@ sudo docker compose -p oro-predict up -d --build
 curl -fsS --retry 25 --retry-connrefused --retry-delay 3 \
     http://127.0.0.1:8082/api/v1/health/live
 echo
-for f in main.py index.html style.css app.js Dockerfile compose.yml; do cp "$HERE/$f" "$DASH/$f"; done
+for f in main.py index.html style.css app.js Dockerfile compose.yml .dockerignore; do cp "$HERE/$f" "$DASH/$f"; done
 cd "$DASH"
 printf 'DASH_UID=%s\nDASH_GID=%s\n' "$(id -u)" "$(id -g)" > .env
 python3 - "$PRED/.env" "$DASH" <<'PY'
