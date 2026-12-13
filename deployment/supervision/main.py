@@ -171,3 +171,27 @@ def forecast(f:Forecast):
     ident(f.sector)
     if f.horizon not in (24,72):raise HTTPException(422)
     return prediction("POST","predictions","prediction:write",{"zone_id":f.sector,"horizon_h":f.horizon})
+
+class Coverage(BaseModel):
+    sector:str
+    day:date
+    verified:bool
+    evidence:str=Field(min_length=12,max_length=400)
+@app.post("/dashboard/api/coverage",dependencies=[Depends(require),Depends(write_guard)])
+def coverage(v:Coverage):
+    from zoneinfo import ZoneInfo
+    ident(v.sector)
+    if not v.verified or v.day>=now().astimezone(ZoneInfo("Africa/Douala")).date():
+        raise HTTPException(422,"Jour termine et attestation humaine obligatoires")
+    with connect() as c:
+        mappings=c.execute("SELECT zone FROM mappings WHERE sector=?",(v.sector,)).fetchall()
+    if not mappings:raise HTTPException(409,"Secteur non configure")
+    for row in mappings:
+        r=sync(row["zone"])
+        if "counts" not in r or r["counts"]["quarantined"] or r["skipped"]:
+            raise HTTPException(409,"Synchronisation incomplete; couverture refusee")
+    result=prediction("POST","coverage","ingest:write",{"zone_id":v.sector,"day":v.day.isoformat()})
+    if result["http"]==201:
+        with connect() as c:
+            c.execute("INSERT INTO journal(zone,action,detail,at) VALUES(?,?,?,?)",(v.sector,"coverage",json.dumps({"day":v.day.isoformat(),"evidence":v.evidence},ensure_ascii=False),now().isoformat()))
+    return result
