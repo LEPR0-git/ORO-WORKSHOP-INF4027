@@ -1,0 +1,28 @@
+services:
+  dashboard:
+    build: .
+    user: "${DASH_UID:?}:${DASH_GID:?}"
+    environment:
+      PUBLIC_ORIGIN: https://master-1.southafricanorth.cloudapp.azure.com
+    volumes:
+      - ./keys:/run/keys:ro
+      - ./state:/state
+      - photos:/photos:ro
+    ports: ["127.0.0.1:18003:8095"]
+    networks: [oro_data, predict]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+networks:
+  oro_data:
+    external: true
+    name: oro-full_data
+  predict:
+    external: true
+    name: oro-predict_default
+volumes:
+  photos:
+    external: true
+    name: oro-full_uploads
