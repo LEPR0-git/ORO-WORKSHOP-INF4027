@@ -1,0 +1,17 @@
+name: Supervision syntax checks
+on:
+  push:
+    branches: [integration-supervision-prediction]
+    paths: ['deployment/supervision/**','.github/workflows/supervision-check.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m py_compile deployment/supervision/main.py
+      - run: node --check deployment/supervision/app.js
+      - run: bash -n deployment/supervision/deploy-dashboard.sh
+      - run: DASH_UID=1000 DASH_GID=1000 docker compose -f deployment/supervision/compose.yml config --quiet
