@@ -31,6 +31,9 @@ async def headers(req,call_next):
     response.headers["X-Content-Type-Options"]="nosniff"
     response.headers["Referrer-Policy"]="no-referrer"
     response.headers["Content-Security-Policy"]="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+    if req.url.path == "/dashboard/demo/":
+        response.headers["Referrer-Policy"]="strict-origin-when-cross-origin"
+        response.headers["Content-Security-Policy"]="default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' https://unpkg.com 'unsafe-inline'; img-src 'self' data: https://tile.openstreetmap.org; connect-src 'self' https://router.project-osrm.org; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
     return response
 
 def write_guard(req:Request):
@@ -195,3 +198,23 @@ def coverage(v:Coverage):
         with connect() as c:
             c.execute("INSERT INTO journal(zone,action,detail,at) VALUES(?,?,?,?)",(v.sector,"coverage",json.dumps({"day":v.day.isoformat(),"evidence":v.evidence},ensure_ascii=False),now().isoformat()))
     return result
+
+# Isolated, read-only experimental results. Never queries real MongoDB or writes to Predict.
+@app.get("/dashboard/demo/",dependencies=[Depends(require)])
+def demo_index():
+    return FileResponse(ROOT/"demo.html",media_type="text/html")
+@app.get("/dashboard/demo/demo.js",dependencies=[Depends(require)])
+def demo_js(): return FileResponse(ROOT/"demo.js",media_type="application/javascript")
+@app.get("/dashboard/demo/demo.css",dependencies=[Depends(require)])
+def demo_css(): return FileResponse(ROOT/"demo.css",media_type="text/css")
+@app.get("/dashboard/demo/data",dependencies=[Depends(require)])
+def demo_data():
+    p=Path("/state/demo-predictions.json")
+    if not p.is_file() or p.stat().st_size>1000000:
+        raise HTTPException(404,"Export expérimental absent")
+    try:
+        data=json.loads(p.read_text())
+        if not isinstance(data["predictions"],list): raise ValueError()
+        return data
+    except (ValueError,KeyError,OSError):
+        raise HTTPException(503,"Export expérimental invalide")
