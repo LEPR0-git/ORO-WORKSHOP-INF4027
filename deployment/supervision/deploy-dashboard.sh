@@ -29,9 +29,24 @@ bash scripts/init_env.sh
 chmod 600 .env
 # Christ's native service stack, no synthetic data or fabricated coverage.
 sudo docker compose -p oro-predict up -d --build
-curl -fsS --retry 25 --retry-connrefused --retry-delay 3 \
-    http://127.0.0.1:8082/api/v1/health/live
-echo
+# The gateway may accept TCP before its HTTP worker is ready.
+# Retry resets as well as refused connections, with a bounded wait.
+predict_ready=0
+for attempt in $(seq 1 30); do
+    if curl -fsS --connect-timeout 3 --max-time 5 http://127.0.0.1:8082/api/v1/health/live; then
+        predict_ready=1
+        echo
+        break
+    fi
+    echo "Passerelle Predict pas encore accessible (essai $attempt/30)." >&2
+    sleep 3
+done
+if [[ "$predict_ready" != 1 ]]; then
+    sudo docker compose -p oro-predict ps
+    sudo docker compose -p oro-predict logs --tail=60 gateway api
+    echo "Echec de la verification Predict; aucun changement du vhost public." >&2
+    exit 1
+fi
 for f in main.py index.html style.css app.js Dockerfile compose.yml .dockerignore; do cp "$HERE/$f" "$DASH/$f"; done
 cd "$DASH"
 printf 'DASH_UID=%s\nDASH_GID=%s\n' "$(id -u)" "$(id -g)" > .env
