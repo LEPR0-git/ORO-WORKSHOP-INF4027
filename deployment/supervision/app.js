@@ -22,3 +22,4 @@ $("predictstatus").textContent="Service de Christ : HTTP "+d.prediction.http+" Â
 $("refresh").addEventListener("click",()=>load().catch(e=>say(e.message)));
 formAction($("forecast"),async d=>{let r=await api("forecast",{sector:d.get("sector"),horizon:Number(d.get("horizon"))});$("forecastresult").textContent=JSON.stringify(r,null,2)});
 load().catch(e=>say(e.message));
+formAction($("coverage"),async d=>{let r=await api("coverage",{sector:d.get("sector"),day:d.get("day"),evidence:d.get("evidence"),verified:d.get("verified")==="on"});$("coverageresult").textContent=JSON.stringify(r,null,2)});
