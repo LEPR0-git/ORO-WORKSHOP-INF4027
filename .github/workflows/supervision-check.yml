@@ -13,5 +13,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: python3 -m py_compile deployment/supervision/main.py
       - run: node --check deployment/supervision/app.js
+      - run: node --check deployment/supervision/demo.js
+      - run: bash -n deployment/supervision/export-demo.sh
       - run: bash -n deployment/supervision/deploy-dashboard.sh
       - run: DASH_UID=1000 DASH_GID=1000 docker compose -f deployment/supervision/compose.yml config --quiet
