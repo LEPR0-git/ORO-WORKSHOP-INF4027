@@ -47,7 +47,7 @@ if [[ "$predict_ready" != 1 ]]; then
     echo "Echec de la verification Predict; aucun changement du vhost public." >&2
     exit 1
 fi
-for f in main.py index.html style.css app.js Dockerfile compose.yml .dockerignore; do cp "$HERE/$f" "$DASH/$f"; done
+for f in main.py index.html style.css app.js demo.html demo.css demo.js Dockerfile compose.yml .dockerignore; do cp "$HERE/$f" "$DASH/$f"; done
 cd "$DASH"
 printf 'DASH_UID=%s\nDASH_GID=%s\n' "$(id -u)" "$(id -g)" > .env
 python3 - "$PRED/.env" "$DASH" <<'PY'
